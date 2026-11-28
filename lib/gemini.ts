@@ -84,12 +84,20 @@ export interface ExtratoItem {
 }
 
 export async function extractExtratoPdf(pdfText: string): Promise<ExtratoItem[]> {
-  const prompt = `Extraia TODOS os itens de comissão deste extrato do corretor e retorne APENAS um array JSON.
-Cada linha da tabela de segurados deve virar um objeto:
-{"numero_apolice": "valor exato da coluna Apolice / Bilhete (string)", "comissao": número da coluna Comissão (R$) sem R$, "segurado": "nome da coluna Segurado", "tipo": "valor da coluna Tipo"}
-Inclua TODAS as linhas (COMISSAO, COMISSAO ANTECIPADA, GANHO EXTRA, etc).
+  const prompt = `Extraia TODOS os itens de comissão deste extrato de pagamento de comissões de seguro e retorne APENAS um array JSON.
+Este documento pode ser de diferentes seguradoras (Tokio Marine, Porto Seguro, etc.) com layouts variados.
+
+Para cada linha/item de comissão, extraia:
+- "numero_apolice": número da apólice ou proposta. Pode estar nas colunas: "Apolice/Bilhete", "Apl/Prop.", "Apólice", "Proposta", "Nº Apólice", "Bilhete", ou similar. Use apenas o número.
+- "comissao": valor numérico da comissão paga (coluna "Comissão", "Vlr Comissão", "Comissão Bruta", etc.). Sem R$, apenas o número.
+- "segurado": nome do segurado/cliente. Pode estar nas colunas: "Segurado", "Histórico", "Cliente", "Nome", ou similar.
+- "tipo": tipo do lançamento (ex: "COMISSAO", "COMISSAO FRACIONADA", "COMISSAO ANTECIPADA", "GANHO EXTRA", etc.)
+
+Inclua TODAS as linhas com valor de comissão > 0. Ignore linhas de totais/subtotais.
 Retorne apenas o array JSON, sem texto adicional.
-Exemplo: [{"numero_apolice":"161497","comissao":110.00,"segurado":"CONSTRUTORA BRUMANA LTDA","tipo":"COMISSAO"}]`
+Exemplos:
+[{"numero_apolice":"161497","comissao":110.00,"segurado":"CONSTRUTORA BRUMANA LTDA","tipo":"COMISSAO"}]
+[{"numero_apolice":"4053673","comissao":93.26,"segurado":"SVX MARKET LTDA","tipo":"COMISSAO FRACIONADA"}]`
 
   // Extratos têm cabeçalho pesado repetido por página — limite bem maior que o de apólices individuais
   const result = await extractWithText(pdfText, prompt, 60000)
