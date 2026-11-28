@@ -218,13 +218,15 @@ export function ConciliacaoExtratoButton() {
                           {naoEncontradas.map((item) => (
                             <tr key={item.numero_apolice} className="border-b border-amber-100 dark:border-amber-900 last:border-0">
                               <td className="px-3 py-2 font-medium text-on-surface">{item.numero_apolice}</td>
-                              <td className="px-3 py-2 text-on-surface-variant truncate max-w-[180px]">
-                                {item.segurado}
-                                {item.ja_conciliada && (
-                                  <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400">
-                                    Conciliado
-                                  </span>
-                                )}
+                              <td className="px-3 py-2 max-w-[200px]">
+                                <div className="flex flex-col gap-0.5">
+                                  <span className="text-on-surface-variant truncate">{item.segurado}</span>
+                                  {item.ja_conciliada && (
+                                    <span className="inline-flex items-center w-fit px-1.5 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400">
+                                      Conciliado
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td className="px-3 py-2 text-right text-on-surface-variant">{formatCurrency(item.comissao)}</td>
                             </tr>
