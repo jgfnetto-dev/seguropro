@@ -124,6 +124,10 @@ export async function POST(req: NextRequest) {
     if (normNumero.length >= 5) {
       const candidatosSufixo = apoliceList.filter(a => a.norm.endsWith(normNumero) && a.norm !== normNumero)
       if (candidatosSufixo.length === 1) { classificar(candidatosSufixo[0], numero, segurado, comissao, true); continue }
+
+      // 4. Fallback por substring — número do extrato aparece no meio do código completo armazenado
+      const candidatosSubstr = apoliceList.filter(a => a.norm.includes(normNumero) && a.norm !== normNumero && !a.norm.endsWith(normNumero))
+      if (candidatosSubstr.length === 1) { classificar(candidatosSubstr[0], numero, segurado, comissao, true); continue }
     }
 
     nao_encontradas.push({ numero_apolice: numero, segurado, comissao })
