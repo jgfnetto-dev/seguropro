@@ -102,15 +102,7 @@ export async function POST(req: NextRequest) {
   const nao_encontradas: { numero_apolice: string; segurado: string; comissao: number; ja_conciliada?: boolean }[] = []
 
   function classificar(match: { id: string; cliente: string }, numero: string, segurado: string, comissao: number, fallback?: boolean) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const apolice = (apolices ?? []).find(a => a.id === match.id) as any
-    const comissaoCalculada = apolice
-      ? Number(apolice.premio_liquido ?? 0) * ((Number(apolice.comissao_percentual ?? 0)) / 100)
-      : null
-    const jaConciliado = jaConciliadoMap.get(match.id) ?? 0
-    const jaConciliada = comissaoCalculada !== null && Math.round((comissaoCalculada - jaConciliado) * 100) / 100 <= 0
-
-    if (jaConciliada) {
+    if (jaConciliadoMap.has(match.id)) {
       nao_encontradas.push({ numero_apolice: numero, segurado, comissao, ja_conciliada: true })
     } else {
       encontradas.push({ numero_apolice: numero, apolice_id: match.id, cliente: match.cliente, segurado_extrato: segurado, comissao, fallback })
@@ -118,11 +110,11 @@ export async function POST(req: NextRequest) {
   }
 
   for (const [numero, { comissao, segurado }] of Array.from(agrupado.entries())) {
+    const normNumero = normalizar(numero)
+
     // 1. Match exato
     const matchExato = apoliceMapExato.get(numero)
     if (matchExato) { classificar(matchExato, numero, segurado, comissao); continue }
-
-    const normNumero = normalizar(numero)
 
     // 2. Fallback normalizado (remove formatação + zeros à esquerda)
     const candidatosNorm = apoliceMapNorm.get(normNumero) ?? []
