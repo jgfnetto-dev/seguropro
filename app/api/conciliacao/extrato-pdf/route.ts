@@ -47,11 +47,16 @@ export async function POST(req: NextRequest) {
   }
 
   // Agrupa por numero_apolice (soma comissões da mesma apólice)
-  const agrupado = new Map<string, { comissao: number; segurado: string }>()
+  const agrupado = new Map<string, { comissao: number; segurado: string; susep: string | null }>()
   for (const item of itens) {
-    const key = String(item.numero_apolice).trim()
-    const atual = agrupado.get(key) ?? { comissao: 0, segurado: item.segurado }
-    agrupado.set(key, { comissao: atual.comissao + Number(item.comissao), segurado: atual.segurado })
+    const key = String(item.numero_apolice ?? '').trim()
+    const susepItem = item.numero_apolice_susep ? String(item.numero_apolice_susep).trim() : null
+    const atual = agrupado.get(key) ?? { comissao: 0, segurado: item.segurado, susep: null }
+    agrupado.set(key, {
+      comissao: atual.comissao + Number(item.comissao),
+      segurado: atual.segurado,
+      susep: atual.susep ?? susepItem,
+    })
   }
 
   // Busca apólices e conciliações existentes em paralelo
@@ -109,26 +114,36 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  for (const [numero, { comissao, segurado }] of Array.from(agrupado.entries())) {
+  // Busca uma apólice pelo número informado: exato → normalizado → sufixo → substring
+  function buscar(numero: string): { match: { id: string; cliente: string }; fallback: boolean } | null {
+    if (!numero) return null
     const normNumero = normalizar(numero)
 
     // 1. Match exato
     const matchExato = apoliceMapExato.get(numero)
-    if (matchExato) { classificar(matchExato, numero, segurado, comissao); continue }
+    if (matchExato) return { match: matchExato, fallback: false }
 
     // 2. Fallback normalizado (remove formatação + zeros à esquerda)
     const candidatosNorm = apoliceMapNorm.get(normNumero) ?? []
-    if (candidatosNorm.length === 1) { classificar(candidatosNorm[0], numero, segurado, comissao, true); continue }
+    if (candidatosNorm.length === 1) return { match: candidatosNorm[0], fallback: true }
 
     // 3. Fallback por sufixo — extrato usa número curto, banco armazena com prefixo
     if (normNumero.length >= 5) {
       const candidatosSufixo = apoliceList.filter(a => a.norm.endsWith(normNumero) && a.norm !== normNumero)
-      if (candidatosSufixo.length === 1) { classificar(candidatosSufixo[0], numero, segurado, comissao, true); continue }
+      if (candidatosSufixo.length === 1) return { match: candidatosSufixo[0], fallback: true }
 
       // 4. Fallback por substring — número do extrato aparece no meio do código completo armazenado
       const candidatosSubstr = apoliceList.filter(a => a.norm.includes(normNumero) && a.norm !== normNumero && !a.norm.endsWith(normNumero))
-      if (candidatosSubstr.length === 1) { classificar(candidatosSubstr[0], numero, segurado, comissao, true); continue }
+      if (candidatosSubstr.length === 1) return { match: candidatosSubstr[0], fallback: true }
     }
+
+    return null
+  }
+
+  for (const [numero, { comissao, segurado, susep }] of Array.from(agrupado.entries())) {
+    // Primeiro pelo número da apólice do extrato; se não achar, pelo campo "Apólice SUSEP"
+    const resultado = buscar(numero) ?? (susep && susep !== numero ? buscar(susep) : null)
+    if (resultado) { classificar(resultado.match, numero, segurado, comissao, resultado.fallback); continue }
 
     nao_encontradas.push({ numero_apolice: numero, segurado, comissao })
   }

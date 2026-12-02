@@ -78,6 +78,7 @@ Retorne apenas o JSON, sem explicações adicionais. Mesmo em documentos com lay
 
 export interface ExtratoItem {
   numero_apolice: string
+  numero_apolice_susep?: string | null
   comissao: number
   segurado: string
   tipo: string
@@ -89,6 +90,7 @@ Este documento pode ser de diferentes seguradoras (Tokio Marine, Porto Seguro, e
 
 Para cada linha/item de comissão, extraia:
 - "numero_apolice": número da apólice ou proposta. Pode estar nas colunas: "Apolice/Bilhete", "Apl/Prop.", "Apólice", "Proposta", "Nº Apólice", "Bilhete", ou similar. Use apenas o número.
+- "numero_apolice_susep": número da apólice no padrão SUSEP, se houver uma coluna própria para ele (ex: "Apólice SUSEP", "Apolice Susep", "Nº SUSEP"). Costuma ser um código longo alfanumérico (ex: "517720262E310000001"). Copie exatamente como aparece. Use null se não existir.
 - "comissao": valor numérico da comissão paga (coluna "Comissão", "Vlr Comissão", "Comissão Bruta", etc.). Sem R$, apenas o número.
 - "segurado": nome do segurado/cliente. Pode estar nas colunas: "Segurado", "Histórico", "Cliente", "Nome", ou similar.
 - "tipo": tipo do lançamento (ex: "COMISSAO", "COMISSAO FRACIONADA", "COMISSAO ANTECIPADA", "GANHO EXTRA", etc.)
@@ -96,7 +98,8 @@ Para cada linha/item de comissão, extraia:
 Inclua TODAS as linhas com valor de comissão > 0. Ignore linhas de totais/subtotais.
 Retorne apenas o array JSON, sem texto adicional.
 Exemplos:
-[{"numero_apolice":"161497","comissao":110.00,"segurado":"CONSTRUTORA BRUMANA LTDA","tipo":"COMISSAO"}]
+[{"numero_apolice":"140000001","numero_apolice_susep":"517720262E310000001","comissao":250.00,"segurado":"FULANO DE TAL","tipo":"COMISSAO"}]
+[{"numero_apolice":"161497","numero_apolice_susep":null,"comissao":110.00,"segurado":"CONSTRUTORA BRUMANA LTDA","tipo":"COMISSAO"}]
 [{"numero_apolice":"4053673","comissao":93.26,"segurado":"SVX MARKET LTDA","tipo":"COMISSAO FRACIONADA"}]`
 
   // Extratos têm cabeçalho pesado repetido por página — limite bem maior que o de apólices individuais
